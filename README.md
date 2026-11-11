@@ -1,7 +1,7 @@
 Pramod Thaz — Founder, Grafolio.ai
 --------
 
-Personal site for **Pramod Thaz**, founder of [Grafolio.ai](https://grafolio.ai) and builder of [_REFLEKT (formerly Meridian)](https://grafolio.ai/reflekt/), an AI-first portfolio management app for institutional commercial real estate. Based in San Antonio, TX. CAIA charterholder; passed Level III of the CFA Program; MBA, UCLA Anderson.
+Personal site for **Pramod Thaz**, founder of [Grafolio.ai](https://grafolio.ai) and builder of [_REFLEKT (formerly Meridian)](https://grafolio.ai/reflekt/), an AI-first portfolio management app for institutional commercial real estate. Based in San Antonio, TX. CFA and CAIA charterholder; MBA, UCLA Anderson.
 
 Live at **[https://pramod-thaz.github.io/](https://pramod-thaz.github.io/)**
 
