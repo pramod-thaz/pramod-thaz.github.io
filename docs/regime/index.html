@@ -303,7 +303,6 @@ const store = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (
 function render() {
   const rng = store.get("regime.rng", "2y"), s = R.series[rng], X = s.d;
   const VARS = [C0, D4, FC].filter((v) => s["beta_" + v]);
-  let av = store.get("regime.var", C0); if (!VARS.includes(av)) av = C0;
   const t = R.today, lvl = t.level, L = R.levels[lvl] || [], fp = t.fragility_pct || {};
   $("asof").textContent = "Data as of close " + R.asof;
   const fb = ["stress", "credit", "macro", "internals", "all4"].map((k) => { const v = fp[k] ?? 0; return `<div class="fbar"><span>${k === "all4" ? "All four" : k[0].toUpperCase() + k.slice(1)}</span><span class="tr"><i class="${v >= .8 ? "hi" : v >= .6 ? "mid" : ""}" style="width:${(v * 100).toFixed(0)}%"></i></span><span class="mono">${(v * 100).toFixed(0)}</span></div>`; }).join("");
@@ -317,26 +316,18 @@ function render() {
   const key = `<div class="lvkey">${[1, 2, 3, 4].map((l) => `<span><i style="background:var(--lvw${l})"></i>${LV_NAME[l]}</span>`).join("")}<span>Unshaded = Normal</span></div>`;
   const pf = (v) => (v * 100).toFixed(0), bf = (v) => v.toFixed(2), gf = (v) => "$" + v.toFixed(2);
   for (const k in CH) delete CH[k];
-  const betaSpecs = [[C0, "var(--s1)"], [D4, "var(--s2)"], [FC, "var(--s3)"]].filter(([v]) => s["beta_" + v]).map(([v, c]) => ({ v: s["beta_" + v], c, label: VN[v] }));
   const eqSpecs = [...[[C0, "var(--s1)"], [D4, "var(--s2)"], [FC, "var(--s3)"]].filter(([v]) => s["eq_" + v]).map(([v, c]) => ({ v: s["eq_" + v], c, label: VN[v] })), { v: s.eq_SPY, c: "var(--s5)", label: "SPY", dash: "5 4", w: 1.5 }].map((x) => ({ ...x, v: rebase(x.v) }));
   $("main").innerHTML = `<div class="charts" id="rcharts">
     <div class="actions" style="justify-content:space-between"><div class="seg" id="rrng"><button data-r="2y" aria-pressed="${rng === "2y"}">2 years</button><button data-r="all" aria-pressed="${rng === "all"}">Since 2005</button></div>${key}</div>
     <h4>S&amp;P 500 <span>· log scale · shaded by risk level</span></h4>${tsChart("spx", X, [{ v: s.spx, c: "var(--s5)", label: "S&P 500", w: 1.6 }], { log: true, level: s.level, h: 190, fmt: (v) => v.toFixed(0), aria: "S&P 500 shaded by risk level" })}
     <h4>Fragility families <span>· percentile vs history; 80+ is the top fifth</span></h4>${tsChart("fam", X, [{ v: s.stress, c: "var(--s1)", label: "Stress" }, { v: s.credit, c: "var(--s2)", label: "Credit" }, { v: s.macro, c: "var(--s3)", label: "Macro" }, { v: s.internals, c: "var(--s4)", label: "Internals" }, { v: s.all4, c: "var(--s5)", label: "All four", w: 2.6 }].map((x) => ({ ...x, w: x.w || 1.4 })), { y0: 0, y1: 1, ref: .8, yfmt: pf, fmt: pf, h: 150, aria: "Fragility families" })}
     <div class="legend"><span><i style="background:var(--s1)"></i>Stress</span><span><i style="background:var(--s2)"></i>Credit</span><span><i style="background:var(--s3)"></i>Macro</span><span><i style="background:var(--s4)"></i>Internals</span><span><i style="background:var(--s5);height:3px"></i>All four</span></div>
-    <h4>Equity exposure held <span>· beta = SPY + 2×SSO − SPDN</span></h4>${tsChart("beta", X, betaSpecs, { y0: 0, y1: Math.max(1.3, ...betaSpecs.flatMap((sp) => sp.v.filter((v) => v != null))), yfmt: bf, fmt: bf, h: 120, aria: "Equity exposure" })}
-    <h4>Allocation held, day by day <span>· ${esc(R.labels[av] || VN[av])} · the rest is cash earning T-bills (SHV / SGOV / BIL in practice)</span></h4>
-    ${stackChart("alloc", X, [{ v: s["wSPY_" + av], c: "var(--s1)", label: "SPY" }, { v: s["wSSO_" + av], c: "var(--s2)", label: "SSO (2× S&P)" }, { v: s["ief_" + av], c: "var(--s3)", label: "IEF (7–10y Treasuries)" }, { v: s["wSPDN_" + av], c: "var(--s6)", label: "SPDN (−1× S&P)" }], { h: 170, aria: "Daily allocation" })}
-    <div class="actions" style="justify-content:space-between"><div class="legend"><span><i style="background:var(--s1);height:8px"></i>SPY</span><span><i style="background:var(--s2);height:8px"></i>SSO (2× S&amp;P)</span><span><i style="background:var(--s3);height:8px"></i>IEF</span><span><i style="background:var(--s6);height:8px"></i>SPDN (−1×)</span><span><i style="background:var(--cash);height:8px"></i>Cash = T-bills</span></div>
-      <div class="seg" id="rvar" role="group" aria-label="Allocation variant">${VARS.map((v) => `<button data-v="${v}" aria-pressed="${v === av}">${VN[v]}</button>`).join("")}</div></div>
     <h4>Growth of $1 <span>· log scale · next-open trades and costs</span></h4>${tsChart("eq", X, eqSpecs, { log: true, axis: true, yfmt: gf, fmt: gf, h: 170, aria: "Growth of one dollar" })}
     <div class="legend">${eqSpecs.map((sp) => `<span><i style="background:${sp.c}"></i>${esc(sp.label)}</span>`).join("")}</div>
     <div class="tip" id="rtip" hidden></div></div>
     <div class="grid2"><div class="card"><h3>Recent performance</h3>${regimeTables(R).perf}<div class="small">Backtested books (next-open trades, costs included). 2021 onward is in-sample: that period was used once to test the frozen design, which failed it. Only the forward log from 2026-11-24 is out-of-sample.</div></div>
       <div class="card"><h3>Risk ladder calibration</h3><div class="cal">${regimeTables(R).cal}</div></div></div>`;
   wireCharts();
-  if (CH.alloc) CH.alloc.title = VN[av] || av;
-  $("rvar").onclick = (e) => { const b = e.target.closest("button"); if (b) { store.set("regime.var", b.dataset.v); render(); } };
   $("rrng").onclick = (e) => { const b = e.target.closest("button"); if (b) { store.set("regime.rng", b.dataset.r); render(); } };
 }
 $("disc").textContent = "A research model run in shadow mode, published for information only. It is not investment advice or an offer to buy or sell any security. Backtests are hypothetical, use next-open prices and assumed costs, and do not guarantee future results; 2021–26 results are in-sample.";
